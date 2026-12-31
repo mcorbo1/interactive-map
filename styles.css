@@ -1,8 +1,222 @@
 
 /* Page elements */
 
+body {
+    margin: 0;  /* let the map touch the edges of the window */
+    font-family: Roboto, Arial, sans-serif;
+}
+
+/* The white boxes that float over the map. "fixed" takes them out of the
+   normal page layout and pins them to a spot in the window. */
+.panel {
+    position: fixed;
+    z-index: 1;  /* in front of the map */
+    box-sizing: border-box;
+    padding: 12px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+#search-panel {
+    top: 10px;
+    left: 10px;
+    width: 360px;
+    z-index: 2;  /* so suggestions can cover the other panel on small screens */
+}
+
+h1 {
+    margin: 0 0 10px;
+    font-size: 20px;
+}
+
+h2 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.panel p {
+    margin: 8px 0;
+    font-size: 14px;
+}
+
+/* Take up no space when there's no message */
+#search-panel #search-message:empty {
+    margin: 0;
+}
+/* "relative" lets the suggestions box position itself against the form */
+#search-form {
+    position: relative;
+}
+
+#search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    font-size: 16px;
+}
+
+/* Floats on top of the map instead of pushing it down */
+#suggestions-box {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    background: white;
+    border: 1px solid #ccc;
+}
+
+#suggestions-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#suggestions-list button {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    background: white;
+    color: black;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+#suggestions-list button:hover,
+#suggestions-list button:focus {
+    background: #eee;
+}
+
+#suggestions-box #suggestions-credit {
+    margin: 0;
+    padding: 5px 10px;
+    color: #5e5e5e;
+    font-size: 12px;
+    text-align: right;
+}
 
 /* Map stuff */
+
+/* "vh" is a percentage of the window's height, so this fills the screen */
 #map {
-    height: 600px;
+    height: 100vh;
+}
+
+/* The row of buttons above the pins panel */
+#map-buttons {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 1;  /* in front of the map */
+    display: flex;
+    gap: 10px;
+}
+
+/* Styled to match Google's own map buttons */
+.map-button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 2px;
+    background: white;
+    color: black;
+    font-size: 16px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+}
+
+.map-button:hover {
+    background: #eee;
+}
+
+/* The space above is for the row of buttons, and below is for Google's zoom
+   buttons. "flex" lets the table shrink and scroll when there are many pins. */
+#map-options {
+    top: 60px;
+    right: 10px;
+    width: 340px;
+    max-height: calc(100vh - 290px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+#pin-table-area {
+    min-height: 90px;
+    overflow-y: auto;
+}
+
+#pin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+#pin-table th,
+#pin-table td {
+    padding: 6px;
+    border: 1px solid #ccc;
+    text-align: left;
+}
+
+/* Keep "Location 1" on one line */
+#pin-table td:first-child {
+    white-space: nowrap;
+}
+
+#pin-table button {
+    cursor: pointer;
+}
+
+#copy-button {
+    flex: none;
+    margin-top: 10px;
+    padding: 7px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#copy-button:disabled {
+    cursor: default;
+}
+
+#map-options #street-credit {
+    margin-bottom: 0;
+    font-size: 12px;
+}
+
+/* On narrow screens like phones, the search goes across the top, and the pins
+   go in the bottom part of the screen with the map ending where they start */
+@media (max-width: 880px) {
+    #map {
+        height: 65vh;
+    }
+
+    #search-panel {
+        width: auto;
+        right: 10px;
+    }
+
+    #map-options {
+        top: 65vh;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: none;
+        border-radius: 0;
+    }
+
+    /* Move below the search panel, and use a second row if they don't all fit */
+    #map-buttons {
+        top: 125px;
+        max-width: calc(100vw - 20px);
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
 }

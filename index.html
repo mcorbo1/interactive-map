@@ -1,24 +1,63 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Interactive Map</title>
     <link rel="stylesheet" href="styles.css">
-    <!--including leaflet files-->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <!-- my script JS file -->
-    <script src="script.js" defer></script>
 </head>
 
 <body>
-    <h1>Reverse letters</h1>
-
-    <input type="text" id="search-input" name="search-input" placeholder="Type text to reverse..." required> <button id="reverseButton">Reverse</button>
-    <p id="reversed-text"></p>
-
-    <h1>Map Test</h1>
+    <!-- The map fills the whole screen. The two panels below float on top of it. -->
     <div id="map"></div>
+
+    <!-- Top left: title and search -->
+    <div id="search-panel" class="panel">
+        <h1>VCF Zone Map</h1>
+
+        <!-- Search box. Pressing Enter in the input "submits" the form. -->
+        <form id="search-form">
+            <input type="text" id="search-input" placeholder="Search for a place..." aria-label="Search for a place" autocomplete="off">
+
+            <!-- script.js fills this in and shows it while you type -->
+            <div id="suggestions-box" hidden>
+                <ul id="suggestions-list"></ul>
+                <p id="suggestions-credit" translate="no">Google Maps</p>
+            </div>
+        </form>
+        <p id="search-message" role="status"></p>
+    </div>
+
+    <!-- Top right: buttons -->
+    <div id="map-buttons">
+        <label class="map-button"><input type="checkbox" id="transit-checkbox"> Show transit lines</label>
+        <label class="map-button"><input type="checkbox" id="names-checkbox"> Show place names</label>
+        <button type="button" id="reset-button" class="map-button">Back to NYC</button>
+    </div>
+
+    <!-- Right side: the table of pins -->
+    <div id="map-options" class="panel">
+        <h2>Pins</h2>
+        <p>Click on the map to drop a pin or type an address.</p>
+        <div id="pin-table-area">
+            <table id="pin-table">
+                <thead>
+                    <tr><th>#</th><th>Location</th><th>Delete</th></tr>
+                </thead>
+                <!-- script.js adds one row here per pin -->
+                <tbody id="pin-rows"></tbody>
+            </table>
+        </div>
+        <button type="button" id="copy-button" disabled>Copy Locations</button>
+        <p id="street-credit">Cross streets &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </div>
+
+    <!-- My script goes first, so initMap() exists before Google tries to call it -->
+    <!-- The list of street corners that script.js searches -->
+    <script src="street-corners.js"></script>
+    <script src="script.js"></script>
+
+    <!-- API KEY: AIzaSyDxfT6ufQL4IuryMiWNVfMg1jp4m9eP3L4 -->
+    <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDxfT6ufQL4IuryMiWNVfMg1jp4m9eP3L4&v=weekly&loading=async&libraries=places,marker,geometry&callback=initMap"></script>
 </body>
 </html>
