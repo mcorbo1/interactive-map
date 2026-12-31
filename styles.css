@@ -233,19 +233,9 @@ h2 {
     cursor: pointer;
 }
 
-/* Side by side. "wrap" stacks them only if there isn't room for their text. */
-#copy-buttons {
+#copy-button {
     flex: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
     margin-top: 10px;
-}
-
-#copy-button,
-#link-button {
-    flex: 1 1 0;  /* equal widths */
-    min-width: max-content;  /* never narrower than the text */
     padding: 7px;
     font-size: 14px;
     cursor: pointer;

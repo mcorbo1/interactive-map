@@ -115,7 +115,6 @@ const exitButton = document.getElementById("exit-button");
 const mapButtons = document.getElementById("map-buttons");
 const pinRows = document.getElementById("pin-rows");
 const copyButton = document.getElementById("copy-button");
-const linkButton = document.getElementById("link-button");
 
 
 // ----------- VALUES THAT CHANGE WHILE THE PAGE RUNS
@@ -133,7 +132,7 @@ const pins = [];          // every pin, in order. Each has an address, a marker,
 let clickTimer;           // lets us tell a single click from a double-click
 let hoveredPin = null;    // the pin showing an "x": the mouse is on it, or it was tapped once
 let usingTouch = false;   // true if the last thing to touch the screen was a finger, not a mouse
-const copyTimers = new Map();  // for each copy button, the timer that changes "Copied!" back
+let copyTimer;            // changes "Copied!" back to the copy button's normal label
 
 
 // ----------- MAP SCRIPTING
@@ -479,31 +478,32 @@ function updatePins() {
     updateUrl();
 }
 
-// Copies the table as plain text, with one numbered line per pin
+// Copies the table as plain text, with one numbered line per pin and a link to
+// the map at the bottom
 function copyTable() {
     const lines = ["Pin Locations"];
     pins.forEach(function(pin, index) {
         lines.push(String(index + 1) + ". " + pin.address);
     });
     lines.push("Link to map: " + String(buildUrl()))
-    copyText(lines.join("\n"), copyButton, "Copy as text");  // "\n" means a new line
+    copyText(lines.join("\n"));  // "\n" means a new line
 }
 
-// Copies some text, and says so on the button for 2 seconds before changing it
-// back to its normal label
-async function copyText(text, button, label) {
+// Copies some text, and says so on the copy button for 2 seconds before changing
+// it back to its normal label
+async function copyText(text) {
     try {
         await navigator.clipboard.writeText(text);
-        button.textContent = "Copied!";
+        copyButton.textContent = "Copied!";
     } catch (error) {
         console.error(error);
-        button.textContent = "Copy failed";
+        copyButton.textContent = "Copy failed";
     }
 
-    clearTimeout(copyTimers.get(button));
-    copyTimers.set(button, setTimeout(function() {
-        button.textContent = label;
-    }, 2000));
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function() {
+        copyButton.textContent = "Copy table";
+    }, 2000);
 }
 
 
@@ -521,10 +521,6 @@ function setUpUrl() {
     transitCheckbox.addEventListener("change", updateUrl);
     namesCheckbox.addEventListener("change", updateUrl);
 
-    linkButton.addEventListener("click", function() {
-        copyText(buildUrl(), linkButton, "Copy map link");
-    });
-
     // Pasting another link into this tab only changes the part after the "#",
     // which doesn't reload the page by itself. (updateUrl doesn't set this off.)
     window.addEventListener("hashchange", function() {
@@ -537,7 +533,7 @@ function updateUrl() {
     try {
         window.history.replaceState(null, "", buildUrl());
     } catch (error) {
-        console.error("Could not update the URL:", error);  // the "Copy map link" button still works
+        console.error("Could not update the URL:", error);  // the link in "Copy table" still works
     }
 }
 
