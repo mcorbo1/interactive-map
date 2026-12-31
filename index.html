@@ -17,7 +17,10 @@
 
         <!-- Search box. Pressing Enter in the input "submits" the form. -->
         <form id="search-form">
-            <input type="text" id="search-input" placeholder="Search for a place..." aria-label="Search for a place" autocomplete="off">
+            <input type="text" id="search-input" placeholder="Search for a place or street..." aria-label="Search for a place or street" autocomplete="off">
+
+            <!-- Only shown while there's something in the search box -->
+            <button type="button" id="clear-button" aria-label="Clear search" hidden>&times;</button>
 
             <!-- script.js fills this in and shows it while you type -->
             <div id="suggestions-box" hidden>
@@ -53,13 +56,18 @@
                 <tbody id="pin-rows"></tbody>
             </table>
         </div>
-        <button type="button" id="copy-button" disabled>Copy Locations</button>
-        <p id="street-credit">Cross streets &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+        <div id="copy-buttons">
+            <button type="button" id="copy-button" disabled>Copy as text</button>
+            <button type="button" id="link-button">Copy map link</button>
+        </div>
+        <p id="street-credit">Street data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
     </div>
 
     <!-- My script goes first, so initMap() exists before Google tries to call it -->
     <!-- The list of street corners that script.js searches -->
     <script src="street-corners.js"></script>
+    <!-- The shapes of the streets that script.js highlights -->
+    <script src="street-lines.js"></script>
     <script src="script.js"></script>
 
     <!-- API KEY: AIzaSyDxfT6ufQL4IuryMiWNVfMg1jp4m9eP3L4 -->

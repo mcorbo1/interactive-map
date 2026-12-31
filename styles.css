@@ -50,10 +50,31 @@ h2 {
 }
 
 #search-input {
+    display: block;
     width: 100%;
     box-sizing: border-box;
     padding: 10px;
+    padding-right: 40px;  /* keep long text out from under the "x" */
     font-size: 16px;
+}
+
+/* The "x" on the right side of the search box */
+#clear-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #5e5e5e;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+#clear-button:hover {
+    color: black;
 }
 
 /* Floats on top of the map instead of pushing it down */
@@ -212,9 +233,19 @@ h2 {
     cursor: pointer;
 }
 
-#copy-button {
+/* Side by side. "wrap" stacks them only if there isn't room for their text. */
+#copy-buttons {
     flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 10px;
+}
+
+#copy-button,
+#link-button {
+    flex: 1 1 0;  /* equal widths */
+    min-width: max-content;  /* never narrower than the text */
     padding: 7px;
     font-size: 14px;
     cursor: pointer;
