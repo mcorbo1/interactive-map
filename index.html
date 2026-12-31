@@ -28,12 +28,17 @@
         <p id="search-message" role="status"></p>
     </div>
 
-    <!-- Top right: buttons -->
-    <div id="map-buttons">
+    <!-- Bottom left: buttons. script.js moves these onto the map and shows them. -->
+    <div id="map-buttons" hidden>
         <label class="map-button"><input type="checkbox" id="transit-checkbox"> Show transit lines</label>
         <label class="map-button"><input type="checkbox" id="names-checkbox"> Show place names</label>
-        <button type="button" id="reset-button" class="map-button">Back to NYC</button>
     </div>
+
+    <!-- Bottom right, next to pegman. script.js moves this onto the map too. -->
+    <button type="button" id="reset-button" class="map-button" hidden>Reset view</button>
+
+    <!-- Top: only shown while Street View is open -->
+    <button type="button" id="exit-button" class="map-button" hidden>Exit Street View</button>
 
     <!-- Right side: the table of pins -->
     <div id="map-options" class="panel">

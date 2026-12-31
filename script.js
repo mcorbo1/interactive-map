@@ -87,6 +87,8 @@ const searchMessage = document.getElementById("search-message");
 const transitCheckbox = document.getElementById("transit-checkbox");
 const namesCheckbox = document.getElementById("names-checkbox");
 const resetButton = document.getElementById("reset-button");
+const exitButton = document.getElementById("exit-button");
+const mapButtons = document.getElementById("map-buttons");
 const pinRows = document.getElementById("pin-rows");
 const copyButton = document.getElementById("copy-button");
 
@@ -102,10 +104,9 @@ let shownPredictions = null;  // the suggestions on screen now, or null if there
 
 const pins = [];          // every pin, in order. Each has an address, a marker, and maybe a ghost.
 let clickTimer;           // lets us tell a single click from a double-click
-let deleteButton;         // the "x", which is shared by all the pins
-let hoveredPin = null;    // the pin that the "x" would delete
+let hoveredPin = null;    // the pin showing an "x": the mouse is on it, or it was tapped once
+let usingTouch = false;   // true if the last thing to touch the screen was a finger, not a mouse
 let copyTimer;            // changes "Copied!" back to "Copy table"
-let hideTimer;            // gives the mouse time to move from a pin to its "x"
 
 
 // ----------- MAP SCRIPTING
@@ -121,9 +122,18 @@ function initMap() {
         isFractionalZoomEnabled: true,  // allow in-between zooms like 12.4, not just 12 or 13
         gestureHandling: "greedy",      // scrolling over the map always zooms it
         fullscreenControl: false,       // the map already fills the page
-        // Move the Map/Satellite buttons out from under the search panel
-        mapTypeControlOptions: { position: google.maps.ControlPosition.BOTTOM_LEFT }
+        // Put the Map/Satellite buttons in the bottom left corner, above the Google logo
+        mapTypeControlOptions: { position: google.maps.ControlPosition.LEFT_BOTTOM }
     });
+
+    // Stack our own buttons on top of the Map/Satellite ones
+    map.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(mapButtons);
+    mapButtons.hidden = false;
+
+    // "Reset view" goes in the bottom right, to the left of pegman
+    // (styles.css sets the exact spot)
+    map.getDiv().append(resetButton);
+    resetButton.hidden = false;
 
     // Subway (and other transit) lines, shown or hidden by the checkbox
     transitLayer = new google.maps.TransitLayer();
@@ -151,6 +161,7 @@ function initMap() {
         map.setZoom(DEFAULT_ZOOM);
     });
 
+    setUpStreetView();
     copyButton.addEventListener("click", copyTable);
     setUpPins();
 
@@ -176,6 +187,43 @@ function updatePlaceNames() {
         styles: [
             { featureType: "poi", elementType: "labels", stylers: [{ visibility: visibility }] }
         ]
+    });
+}
+
+// Drops a pin where Street View opens, and shows an exit button while it's open
+function setUpStreetView() {
+    const streetView = map.getStreetView();
+    let startingPin = null;  // the pin for the spot where pegman was dropped
+
+    streetView.setOptions({ enableCloseButton: false });  // Google's own is hidden behind the search panel
+
+    exitButton.addEventListener("click", function() {
+        streetView.setVisible(false);
+    });
+
+    // This runs however Street View opens or closes, including with the Esc key
+    streetView.addListener("visible_changed", function() {
+        const isOpen = streetView.getVisible();
+        exitButton.hidden = !isOpen;
+        resetButton.hidden = isOpen;  // it only makes sense on the map
+
+        if (isOpen) {
+            // Wait a moment, so Street View has settled on its exact position
+            setTimeout(function() {
+                const position = streetView.getPosition();
+                if (!position) {
+                    return;
+                }
+                addClickedPin(position);
+                startingPin = pins[pins.length - 1];  // the one we just added
+                // Pins show up in Street View too, and this one would be right
+                // in your face, so keep it hidden until you exit
+                startingPin.marker.setVisible(!streetView.getVisible());
+            }, 500);
+        } else if (startingPin) {
+            startingPin.marker.setVisible(true);
+            startingPin = null;
+        }
     });
 }
 
@@ -233,40 +281,27 @@ function drawLine(points) {
 // ----------- PINS
 
 function setUpPins() {
+    // Remember whether a finger or a mouse is being used. "true" means we hear
+    // about it before Google's own code does.
+    window.addEventListener("pointerdown", checkForTouch, true);
+    window.addEventListener("pointermove", checkForTouch, true);
+
     // Google only counts it as a click if the map wasn't dragged, so panning
     // never drops a pin. Double-clicking zooms in, so wait a moment to make
     // sure a click isn't the first half of a double-click.
     map.addListener("click", function(event) {
         clearTimeout(clickTimer);
+        // On a touch screen, tapping away from a pin with an "x" just cancels the "x"
+        if (usingTouch && hoveredPin) {
+            setHoveredPin(null);
+            return;
+        }
         clickTimer = setTimeout(function() {
             addClickedPin(event.latLng);
         }, 300);
     });
     map.addListener("dblclick", function() {
         clearTimeout(clickTimer);
-    });
-
-    // The "x" is really a second, tiny marker with its own picture (an SVG).
-    // It has no map yet, so it starts out hidden.
-    const picture = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
-            <circle cx="10" cy="10" r="9" fill="black" stroke="white" stroke-width="2"/>
-            <path d="M6.5 6.5 L13.5 13.5 M13.5 6.5 L6.5 13.5" stroke="white" stroke-width="2"/>
-        </svg>`;
-    deleteButton = new google.maps.Marker({
-        icon: {
-            url: "data:image/svg+xml," + encodeURIComponent(picture),
-            anchor: new google.maps.Point(-7, 50)  // moves it to the pin's top right corner
-        },
-        title: "Delete this pin",
-        zIndex: 1000000  // keep it on top of the pins
-    });
-    deleteButton.addListener("mouseover", function() {
-        clearTimeout(hideTimer);
-    });
-    deleteButton.addListener("mouseout", hideDeleteButtonSoon);
-    deleteButton.addListener("click", function() {
-        deletePin(hoveredPin);
     });
 }
 
@@ -280,17 +315,33 @@ function addPin(position, address) {
     return pin;
 }
 
-// Puts a marker on the map that shows the "x" for its pin when hovered over.
+function checkForTouch(event) {
+    usingTouch = event.pointerType === "touch";
+}
+
+// Puts a marker on the map that turns into an "x" when hovered over, and
+// deletes its pin when clicked. Fingers can't hover, so on a touch screen the
+// first tap shows the "x" and the second tap deletes the pin.
 // Real pins and ghost pins are both made here, so they behave the same way.
 function createPinMarker(pin, options) {
-    const marker = new google.maps.Marker({ map: map, ...options });
+    const marker = new google.maps.Marker({ map: map, title: "Delete this pin", ...options });
     marker.addListener("mouseover", function() {
-        showDeleteButton(pin, marker);
+        // Phones pretend a tap is also a mouse hovering, so ignore that
+        if (!usingTouch) {
+            setHoveredPin(pin);
+        }
     });
-    marker.addListener("mouseout", hideDeleteButtonSoon);
-    // Touch screens can't hover, so tapping a pin shows the "x" too
+    marker.addListener("mouseout", function() {
+        if (!usingTouch) {
+            setHoveredPin(null);
+        }
+    });
     marker.addListener("click", function() {
-        showDeleteButton(pin, marker);
+        if (usingTouch && hoveredPin !== pin) {
+            setHoveredPin(pin);  // first tap
+        } else {
+            deletePin(pin);
+        }
     });
     return marker;
 }
@@ -319,8 +370,12 @@ async function addClickedPin(position) {
 }
 
 function deletePin(pin) {
-    clearTimeout(hideTimer);
-    deleteButton.setMap(null);
+    if (!pins.includes(pin)) {
+        return;  // already deleted, like by the first half of a double-click
+    }
+    if (hoveredPin === pin) {
+        hoveredPin = null;
+    }
     pin.marker.setMap(null);  // take it off the map
     if (pin.ghost) {
         pin.ghost.setMap(null);
@@ -329,19 +384,34 @@ function deletePin(pin) {
     updatePins();
 }
 
-// "marker" is the one the mouse is on: either the real pin or its ghost
-function showDeleteButton(pin, marker) {
-    clearTimeout(hideTimer);
+// Moves the "x" to this pin, or removes it if "pin" is null
+function setHoveredPin(pin) {
+    const oldPin = hoveredPin;
     hoveredPin = pin;
-    deleteButton.setPosition(marker.getPosition());
-    deleteButton.setMap(map);
+    if (oldPin) {
+        updatePinLabel(oldPin);  // back to its number
+    }
+    if (pin) {
+        updatePinLabel(pin);
+    }
 }
 
-function hideDeleteButtonSoon() {
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(function() {
-        deleteButton.setMap(null);
-    }, 400);
+// Writes the pin's number on it, or an "x" if it's the hovered one
+function updatePinLabel(pin) {
+    const number = pins.indexOf(pin) + 1;  // lists count from 0, but people count from 1
+    if (number === 0) {
+        return;  // indexOf gives -1 when the pin isn't in the list, so it was deleted
+    }
+
+    const label = { text: String(number), color: "white", fontWeight: "bold" };
+    if (pin === hoveredPin) {
+        label.text = "×";
+        label.fontSize = "22px";
+    }
+    pin.marker.setLabel(label);
+    if (pin.ghost) {
+        pin.ghost.setLabel(label);
+    }
 }
 
 // Numbers the pins 1, 2, 3... and rebuilds the table to match
@@ -349,12 +419,8 @@ function updatePins() {
     pinRows.replaceChildren();  // remove the old rows
 
     pins.forEach(function(pin, index) {
-        const number = index + 1;  // lists count from 0, but people count from 1
-        const label = { text: String(number), color: "white", fontWeight: "bold" };
-        pin.marker.setLabel(label);
-        if (pin.ghost) {
-            pin.ghost.setLabel(label);
-        }
+        const number = index + 1;
+        updatePinLabel(pin);
 
         const button = document.createElement("button");
         button.type = "button";

@@ -104,14 +104,31 @@ h2 {
     height: 100vh;
 }
 
-/* The row of buttons above the pins panel */
+/* The stack of buttons in the bottom left. Google positions it on the map. */
 #map-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;  /* each button is only as wide as its own label */
+    gap: 10px;
+    margin-left: 10px;  /* line up with Google's Map/Satellite buttons */
+}
+
+/* In the map's bottom right corner, just to the left of pegman */
+#reset-button {
+    position: absolute;
+    right: 60px;
+    bottom: 24px;
+    z-index: 1;  /* in front of the map */
+    white-space: nowrap;
+}
+
+/* Just to the left of the pins panel */
+#exit-button {
     position: fixed;
     top: 10px;
-    right: 10px;
+    right: 360px;
     z-index: 1;  /* in front of the map */
-    display: flex;
-    gap: 10px;
+    white-space: nowrap;
 }
 
 /* Styled to match Google's own map buttons */
@@ -134,13 +151,26 @@ h2 {
     background: #eee;
 }
 
-/* The space above is for the row of buttons, and below is for Google's zoom
-   buttons. "flex" lets the table shrink and scroll when there are many pins. */
+/* Without this, "display: flex" above would override the "hidden" attribute */
+#map-buttons[hidden],
+.map-button[hidden] {
+    display: none;
+}
+
+/* Google's "Labels" menu for the Satellite button. There's no room below
+   the button, so open the menu upward, over our own buttons.
+   "!important" beats Google's own styles. */
+.gm-style-mtc ul {
+    top: auto !important;
+    bottom: 100% !important;
+}
+
+/* The space below is for Google's zoom buttons. "flex" lets the table shrink and scroll when there are many pins. */
 #map-options {
-    top: 60px;
+    top: 10px;
     right: 10px;
     width: 340px;
-    max-height: calc(100vh - 290px);
+    max-height: calc(100vh - 240px);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -149,10 +179,13 @@ h2 {
 #pin-table-area {
     min-height: 90px;
     overflow-y: auto;
+    scrollbar-gutter: stable;  /* always leave room for the scrollbar, so the table doesn't get narrower when it appears */
 }
 
+/* "fixed" stops the column widths from changing to fit the text */
 #pin-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 14px;
 }
@@ -162,11 +195,17 @@ h2 {
     padding: 6px;
     border: 1px solid #ccc;
     text-align: left;
+    vertical-align: top;  /* the "x" stays put even when an address takes up two lines */
+    overflow-wrap: break-word;
 }
 
-/* Keep "Location 1" on one line */
-#pin-table td:first-child {
-    white-space: nowrap;
+/* The # and Delete columns. Location gets the rest of the space. */
+#pin-table th:first-child {
+    width: 24px;
+}
+
+#pin-table th:last-child {
+    width: 44px;
 }
 
 #pin-table button {
@@ -188,6 +227,17 @@ h2 {
 #map-options #street-credit {
     margin-bottom: 0;
     font-size: 12px;
+}
+
+/* On the smallest phones, put "Reset view" on two lines so it doesn't cover
+   the Satellite button */
+@media (max-width: 374px) {
+    #reset-button {
+        width: 54px;
+        padding: 0 6px;
+        font-size: 14px;
+        white-space: normal;
+    }
 }
 
 /* On narrow screens like phones, the search goes across the top, and the pins
@@ -212,11 +262,9 @@ h2 {
         border-radius: 0;
     }
 
-    /* Move below the search panel, and use a second row if they don't all fit */
-    #map-buttons {
+    /* Move below the search panel */
+    #exit-button {
         top: 125px;
-        max-width: calc(100vw - 20px);
-        flex-wrap: wrap;
-        justify-content: flex-end;
+        right: 10px;
     }
 }
