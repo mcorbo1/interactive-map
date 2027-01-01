@@ -110,9 +110,11 @@ const suggestionsCredit = document.getElementById("suggestions-credit");
 const searchMessage = document.getElementById("search-message");
 const transitCheckbox = document.getElementById("transit-checkbox");
 const namesCheckbox = document.getElementById("names-checkbox");
+const satelliteCheckbox = document.getElementById("satellite-checkbox");
 const resetButton = document.getElementById("reset-button");
 const exitButton = document.getElementById("exit-button");
-const mapButtons = document.getElementById("map-buttons");
+const mapSettings = document.getElementById("map-settings");
+const settingsButton = document.getElementById("settings-button");
 const pinRows = document.getElementById("pin-rows");
 const copyButton = document.getElementById("copy-button");
 
@@ -132,6 +134,7 @@ const pins = [];          // every pin, in order. Each has an address, a marker,
 let clickTimer;           // lets us tell a single click from a double-click
 let hoveredPin = null;    // the pin showing an "x": the mouse is on it, or it was tapped once
 let usingTouch = false;   // true if the last thing to touch the screen was a finger, not a mouse
+let justClosedSettings = false;  // true if the latest tap was the one that closed the map settings
 let copyTimer;            // changes "Copied!" back to the copy button's normal label
 
 
@@ -148,6 +151,7 @@ function initMap() {
     if (saved.names !== null) {
         namesCheckbox.checked = saved.names;
     }
+    satelliteCheckbox.checked = ["hybrid", "satellite"].includes(saved.mapType);
 
     map = new google.maps.Map(document.getElementById("map"), {
         center: saved.center,
@@ -157,13 +161,13 @@ function initMap() {
         isFractionalZoomEnabled: true,  // allow in-between zooms like 12.4, not just 12 or 13
         gestureHandling: "greedy",      // scrolling over the map always zooms it
         fullscreenControl: false,       // the map already fills the page
-        // Put the Map/Satellite buttons in the bottom left corner, above the Google logo
-        mapTypeControlOptions: { position: google.maps.ControlPosition.LEFT_BOTTOM }
+        mapTypeControl: false           // we have our own "Satellite view" checkbox
     });
 
-    // Stack our own buttons on top of the Map/Satellite ones
-    map.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(mapButtons);
-    mapButtons.hidden = false;
+    // "Map settings" goes in the bottom left corner, above the Google logo
+    map.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(mapSettings);
+    mapSettings.hidden = false;
+    setUpSettings();
 
     // "Reset view" goes in the bottom right, to the left of pegman
     // (styles.css sets the exact spot)
@@ -178,6 +182,11 @@ function initMap() {
     // Names of businesses, parks and other places, shown or hidden by the checkbox
     updatePlaceNames();
     namesCheckbox.addEventListener("change", updatePlaceNames);
+
+    // Satellite photos (with street names) if the box is checked, or the plain map if not
+    satelliteCheckbox.addEventListener("change", function() {
+        map.setMapTypeId(satelliteCheckbox.checked ? "hybrid" : "roadmap");
+    });
 
     const brooklynArc = buildBrooklynArc();
 
@@ -206,6 +215,25 @@ function initMap() {
     searchInput.addEventListener("input", handleTyping);
     searchForm.addEventListener("submit", handleEnter);
     clearButton.addEventListener("click", clearSearch);
+}
+
+// With a mouse or keyboard, styles.css opens the settings all by itself.
+// Fingers can't hover, so on a touchscreen, tapping the button opens and closes them.
+function setUpSettings() {
+    settingsButton.addEventListener("click", function() {
+        if (usingTouch) {
+            mapSettings.classList.toggle("open");
+        }
+    });
+
+    // Tapping anywhere else closes them. "true" means we hear about the tap
+    // first, before the map can keep it to itself.
+    document.addEventListener("pointerdown", function(event) {
+        justClosedSettings = mapSettings.classList.contains("open") && !mapSettings.contains(event.target);
+        if (justClosedSettings) {
+            mapSettings.classList.remove("open");
+        }
+    }, true);
 }
 
 // Shows the transit lines if the box is checked, and hides them if it isn't
@@ -329,6 +357,10 @@ function setUpPins() {
     // sure a click isn't the first half of a double-click.
     map.addListener("click", function(event) {
         clearTimeout(clickTimer);
+        // Tapping away from the map settings just closes them
+        if (justClosedSettings) {
+            return;
+        }
         // On a touch screen, tapping away from a pin with an "x" just cancels the "x"
         if (usingTouch && hoveredPin) {
             setHoveredPin(null);
@@ -485,7 +517,7 @@ function copyTable() {
     pins.forEach(function(pin, index) {
         lines.push(String(index + 1) + ". " + pin.address);
     });
-    lines.push("Link to map: " + String(buildUrl()))
+    lines.push("\nLink to map: " + String(buildUrl()))
     copyText(lines.join("\n"));  // "\n" means a new line
 }
 

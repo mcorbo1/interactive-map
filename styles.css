@@ -125,13 +125,48 @@ h2 {
     height: 100vh;
 }
 
-/* The stack of buttons in the bottom left. Google positions it on the map. */
-#map-buttons {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;  /* each button is only as wide as its own label */
-    gap: 10px;
-    margin-left: 10px;  /* line up with Google's Map/Satellite buttons */
+/* "Map settings" in the bottom left. Google positions it on the map. */
+#map-settings {
+    width: 212px;  /* the button and all the options fill this */
+    margin: 0 0 10px 10px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));  /* one shadow around the button and options */
+}
+
+#map-settings .map-button {
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: none;
+    white-space: nowrap;
+}
+
+/* The checkboxes, in a plain menu that's hidden until it's opened.
+   "absolute" lets it sit above the button without moving it. */
+#settings-options {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: 100%;
+    border-bottom: 1px solid #ddd;  /* separates the menu from the button */
+}
+
+#settings-options .map-button {
+    height: 36px;
+    border-radius: 0;
+}
+
+/* Open when tapped ("open" is added by script.js) or reached with the Tab key */
+#map-settings.open #settings-options,
+#map-settings:has(:focus-visible) #settings-options {
+    display: block;
+}
+
+/* Open when the mouse is over them. Touchscreens skip this, because they can
+   act like the mouse is still there after a tap. */
+@media (hover: hover) {
+    #map-settings:hover #settings-options {
+        display: block;
+    }
 }
 
 /* In the map's bottom right corner, just to the left of pegman */
@@ -173,17 +208,8 @@ h2 {
 }
 
 /* Without this, "display: flex" above would override the "hidden" attribute */
-#map-buttons[hidden],
 .map-button[hidden] {
     display: none;
-}
-
-/* Google's "Labels" menu for the Satellite button. There's no room below
-   the button, so open the menu upward, over our own buttons.
-   "!important" beats Google's own styles. */
-.gm-style-mtc ul {
-    top: auto !important;
-    bottom: 100% !important;
 }
 
 /* The space below is for Google's zoom buttons. "flex" lets the table shrink and scroll when there are many pins. */
@@ -250,14 +276,24 @@ h2 {
     font-size: 12px;
 }
 
-/* On the smallest phones, put "Reset view" on two lines so it doesn't cover
-   the Satellite button */
-@media (max-width: 374px) {
+/* On phones, put "Reset view" on two lines so it doesn't cover "Map settings" */
+@media (max-width: 400px) {
     #reset-button {
         width: 54px;
         padding: 0 6px;
         font-size: 14px;
         white-space: normal;
+    }
+}
+
+/* On the smallest phones, make "Map settings" narrower too */
+@media (max-width: 340px) {
+    #map-settings {
+        width: 188px;
+    }
+
+    #map-settings .map-button {
+        font-size: 14px;
     }
 }
 

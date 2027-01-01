@@ -31,10 +31,22 @@
         <p id="search-message" role="status"></p>
     </div>
 
-    <!-- Bottom left: buttons. script.js moves these onto the map and shows them. -->
-    <div id="map-buttons" hidden>
-        <label class="map-button"><input type="checkbox" id="transit-checkbox"> Show transit lines</label>
-        <label class="map-button"><input type="checkbox" id="names-checkbox"> Show place names</label>
+    <!-- Bottom left: map settings. script.js moves this onto the map and shows it. -->
+    <div id="map-settings" hidden>
+        <button type="button" id="settings-button" class="map-button">
+            <!-- A little folded map -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/>
+            </svg>
+            Map settings
+        </button>
+
+        <!-- Opens above the button (see styles.css) -->
+        <div id="settings-options">
+            <label class="map-button"><input type="checkbox" id="transit-checkbox"> Show transit lines</label>
+            <label class="map-button"><input type="checkbox" id="names-checkbox"> Show business names</label>
+            <label class="map-button"><input type="checkbox" id="satellite-checkbox" checked> Satellite view</label>
+        </div>
     </div>
 
     <!-- Bottom right, next to pegman. script.js moves this onto the map too. -->
